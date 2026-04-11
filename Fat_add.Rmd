@@ -1,103 +1,92 @@
 
-Experimento fatorial \(4 \times 2\) + 1 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de um tratamento adicional que não recebe fertilizante nem irrigação. Nesse experimento temos 9 tratamentos.
+###################################
+# Exemplo de um fatorial 4 x 2 com 2 tratamentos adicionais
+# Carregar pacotes necessários
+library(tidyverse)
 
-# 1. Criar o data frame fatorial
+# Será demonstrado passo a passo da ANOVA
+# 1. Estruturação do banco de dados fatorial
 dados_fatorial <- data.frame(
-  Fatorial = rep("I", 32), 
-  Tratamento = rep(c("T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"), each = 4),
-  Irrigacao = rep(c("Baixa", "Alta"), each = 4, times = 4),  
+  Fatorial     = rep("I", 32), 
+  Tratamento   = rep(paste0("T", 1:8), each = 4),
+  Irrigacao    = rep(c("Baixa", "Alta"), each = 4, times = 4),  
   Fertilizante = rep(c("F1", "F2", "F3", "F4"), each = 8),
-  Bloco = as.factor(rep(1:4, times = 8)),
-  Y = c(42, 50, 68, 41, 50, 64, 52, 55, 59, 68, 70, 55, 66, 67, 69, 64, 
-        50, 52, 51, 48, 47, 49, 51, 52, 55, 54, 56, 53, 54, 55, 52, 51)) 
+  Bloco        = as.factor(rep(1:4, times = 8)),
+  Y            = c(42, 50, 48, 41, 50, 44, 52, 55, 59, 60, 56, 55, 66, 67, 69, 64, 
+                   50, 52, 51, 48, 47, 49, 51, 52, 55, 54, 56, 53, 54, 55, 52, 51)) 
 
-# 2. Criar o data frame dos Adicionais
+# 2. Estruturação dos Tratamentos Adicionais (Testemunhas)
 Adicionais <- data.frame(
-  Fatorial = rep("II", 8),
-  Tratamento = rep(c("Ad1", "Ad2"), each = 4), # Movido para seguir a lógica visual
-  Irrigacao = "",
+  Fatorial     = rep("II", 8),
+  Tratamento   = rep(c("Ad1", "Ad2"), each = 4),
+  Irrigacao    = "",
   Fertilizante = "",
-  Bloco = as.factor(rep(1:4, times = 2)),
-  Y = c(34, 36, 32, 40,   # Ad1
-        45, 43, 44, 42))   # Ad2
+  Bloco        = as.factor(rep(1:4, times = 2)),
+  Y            = c(34, 36, 32, 40,   # Dados Adicional 1
+                   45, 43, 44, 42))  # Dados Adicional 2
 
-# 3. Unir colocando os Adicionais no TOPO
-# Basta colocar 'Adicionais' como o primeiro argumento
+# 3. Consolidação do Banco de Dados Completo
 dados_completos <- rbind(Adicionais, dados_fatorial)
 
+# --- Processamento das Análises de Variância ---
 
-
-m1<-aov(dados$Y~dados$Bloco+dados$Tratamento, data=dados_completos)
+# m1: ANOVA Global (Extração do Resíduo e Blocos)
+m1 <- aov(Y ~ Bloco + Tratamento, data = dados_completos)
 summary(m1)
 
-#Selecionar os tratamentos do fatorial
-dados1 <- dados_completos %>%
-  filter(Tratamento %in% c("T1","T2","T3","T4","T5","T6","T7","T8"))
-m2<-aov(Y ~ Fertilizante*Irrigacao, data=dados1)
+# m2: ANOVA do Esquema Fatorial (Sem os adicionais)
+dados_fatorial_filtrados <- dados_completos %>% filter(Fatorial == "I")
+m2 <- aov(Y ~ Fertilizante * Irrigacao, data = dados_fatorial_filtrados)
 summary(m2)
 
-#Adicional (2 tratamento)
-dados2 <- dados_completos %>%
-  filter(Tratamento %in% c("Ad1","Ad2"))
-m3<-aov(Y ~ Tratamento, data=dados2)
+# m3: Contraste entre Adicionais (Ad1 vs Ad2)
+dados_adicionais_filtrados <- dados_completos %>% filter(Fatorial == "II")
+m3 <- aov(Y ~ Tratamento, data = dados_adicionais_filtrados)
 summary(m3)
 
-#Add vs fatorial
-m4<-aov(Y ~ Fatorial, data=dados_completos)
+# m4: Contraste Fatorial vs. Adicionais
+m4 <- aov(Y ~ Fatorial, data = dados_completos)
 summary(m4)
 
+# --- Extração e Recálculo dos Valores de F e P-value ---
+# Função auxiliar para extrair estatísticas da ANOVA
+get.stats <- function(model) {
+  res <- as.data.frame(summary(model)[[1]])
+  return(res)
+}
 
-get.stats <- function(data){
-  obs <- summary(data)[1] %>% unlist() %>% length() / 5
-  extracted <- data.frame(matrix(unlist(summary(data)), ncol = 5, nrow = obs, byrow = F))
-  names(extracted) <- c("Df", "Sum Sq", "Mean Sq", "F value",  "Pr(>F)")
-    extracted}
+# Coleta de Somas de Quadrados (SQ) e Graus de Liberdade (GL)
+stats_fatorial <- get.stats(m2) # Efeitos de Fert, Irrig e Interação
+stats_adicionais <- get.stats(m3) # Ad1 vs Ad2
+stats_contraste <- get.stats(m4)  # Fat vs Add
+stats_global <- get.stats(m1)    # Resíduo e Bloco
 
-m2_stats <- get.stats(m2)[1:3, ];m2_stats
-m3_stats <- get.stats(m3)[1, ];m3_stats
-m4_stats <- get.stats(m4)[1, ];m4_stats
-m1_stats <- get.stats(m1)[3, ];m1_stats
+# Definição do Quadrado Médio do Resíduo (QMres) para os testes de F
+QMres <- stats_global["Residuals", "Mean Sq"]
+GLres <- stats_global["Residuals", "Df"]
 
-DfRes<-m1_stats[[1,1]];DfRes
-SumSq<-m1_stats[[1,2]];SumSq
-MeanSq<-m1_stats[[1,3]];MeanSq
+# Montagem do Quadro de ANOVA Final com os testes F corretos
+# O F calculado deve ser a razão (QM_efeito / QMres_global)
+anova_final <- data.frame(
+  FV = c("Bloco", "Fertilizante", "Irrigacao", "Fert x Irrig", "Ad1 vs Ad2", "Fatorial vs Ad", "Resíduo"),
+  GL = c(3, 3, 1, 3, 1, 1, GLres),
+  SQ = c(stats_global[1,2], stats_fatorial[1,2], stats_fatorial[2,2], stats_fatorial[3,2], 
+         stats_adicionais[1,2], stats_contraste[1,2], stats_global["Residuals", "Sum Sq"])
+)
 
-#Esses valores de F calculado e P_value estao errados
-all_data <- bind_rows(m2_stats, m3_stats, m4_stats, m1_stats);all_data  
+# Cálculo de QM, F e P-value
+anova_final <- anova_final %>%
+  mutate(QM = SQ / GL,
+         F_calc = ifelse(FV == "Resíduo", NA, QM / QMres),
+         P_value = ifelse(FV == "Resíduo", NA, 1 - pf(F_calc, GL, GLres)))
 
-#Calculos dos novos valores de F e P
-F_Fert<-all_data[1,3]/all_data[6,3];F_Fert
-Pvalue_Fert<-1-pf(F_Fert, 3, 27);Pvalue_Fert
-
-F_Irrig<-all_data[2,3]/all_data[6,3];F_Irrig
-Pvalue_Irrig<-1-pf(F_Irrig, 1, 27);Pvalue_Irrig
-
-F_FxI<-all_data[3,3]/all_data[6,3];F_FxI
-Pvalue_FxI<-1-pf(F_DxF, 3, 27);Pvalue_FxI
-
-F_add<-all_data[4,3]/all_data[6,3];F_add
-Pvalue_add<-1-pf(F_add, 1, 27);Pvalue_add
-
-F_add_vs_fat<-all_data[5,3]/all_data[6,3];F_add_vs_fat 
-Pvalue_add_vs_fat<-1-pf(F_add_vs_fat, 1, 27);Pvalue_add_vs_fat
-
-#Anova com valores de F_cal e P_value corretos
-anova<-data.frame(FV=c("Fertilizante","Irrigacao","FxI", "add", "add vs fat", "Res"), df=c(3,1,3,1,1,DfRes), 
-SumSq=c("-","-","-","-","-",SumSq),
-MeanSq=c("-","-","-","-","-",MeanSq),  
-F_calc=c(F_Fert, F_Irrig, F_FxI, F_add, F_add_vs_fat, "-"), 
-P_value=c(Pvalue_Fert, Pvalue_Irrig, Pvalue_FxI, Pvalue_add, Pvalue_add_vs_fat, "-")) 
-anova
+print(anova_final)
 
 
+###################################
+# Será demonstrado a ANOVA com o pacote Tratamentos.ad
 
-
-
-## Exemplo 2
-
-Experimento fatorial \(4 \times 2\) + 2 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de dois tratamentos adicionais que não recebe fertilizante nem irrigação. Nesse experimento temos 10 tratamentos.
-
-
+library(Tratamentos.ad)
 
 # 1. Criar o data frame fatorial
 dados_fatorial <- data.frame(
@@ -127,8 +116,6 @@ fatorial2.ad.dbc(dados_completos,
                  alfa=0.05,
                  quali=c(TRUE,TRUE),
                  verbose=TRUE)
+###################################
 
-?Tratamentos.ad
-
-```
 
