@@ -1,12 +1,5 @@
----
-title: "Untitled"
-output: html_document
-date: "2026-04-11"
----
 
 Experimento fatorial \(4 \times 2\) + 1 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de um tratamento adicional que não recebe fertilizante nem irrigação. Nesse experimento temos 9 tratamentos.
-
-```{r }
 
 # 1. Criar o data frame fatorial
 dados_fatorial <- data.frame(
@@ -32,11 +25,7 @@ Adicionais <- data.frame(
 # Basta colocar 'Adicionais' como o primeiro argumento
 dados_completos <- rbind(Adicionais, dados_fatorial)
 
-```
 
-
-
-```{r,echo=TRUE, warning=FALSE, message=FALSE, results='hide'}
 
 m1<-aov(dados$Y~dados$Bloco+dados$Tratamento, data=dados_completos)
 summary(m1)
@@ -103,16 +92,11 @@ anova
 
 
 
-```
-
-
 
 ## Exemplo 2
 
 Experimento fatorial \(4 \times 2\) + 2 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de dois tratamentos adicionais que não recebe fertilizante nem irrigação. Nesse experimento temos 10 tratamentos.
 
-
-```{r}
 
 
 # 1. Criar o data frame fatorial
