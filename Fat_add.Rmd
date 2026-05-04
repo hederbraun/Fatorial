@@ -1,7 +1,6 @@
+## Exemplo 1
 
 Experimento fatorial \(4 \times 2\) + 1 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de um tratamento adicional que não recebe fertilizante nem irrigação. Nesse experimento temos 9 tratamentos.
-
-```{r }
 
 # 1. Criar o data frame fatorial
 dados_fatorial <- data.frame(
@@ -88,17 +87,9 @@ F_calc=c(F_Fert, F_Irrig, F_FxI, F_add, F_add_vs_fat, "-"),
 P_value=c(Pvalue_Fert, Pvalue_Irrig, Pvalue_FxI, Pvalue_add, Pvalue_add_vs_fat, "-")) 
 anova
 
-
-```
-
-
 ## Exemplo 2
 
 Experimento fatorial \(4 \times 2\) + 2 envolve dois fatores: um com quatro níveis (tipo de fertilizante) e outro com dois níveis (nível de irrigação), além de dois tratamentos adicionais que não recebe fertilizante nem irrigação. Nesse experimento temos 10 tratamentos.
-
-
-```{r}
-
 
 # 1. Criar o data frame fatorial
 dados_fatorial <- data.frame(
@@ -129,7 +120,4 @@ fatorial2.ad.dbc(dados_completos,
                  quali=c(TRUE,TRUE),
                  verbose=TRUE)
 
-
-
-```
 
